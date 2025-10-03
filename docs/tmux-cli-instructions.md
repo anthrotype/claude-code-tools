@@ -86,12 +86,18 @@ tmux-cli status
 #      myapp:1.2       vim                  main.py
 ```
 
-### Kill a pane
+### Kill a pane or window
 ```bash
+# Kill a pane
 tmux-cli kill --pane=PANE_ID
 # Example: tmux-cli kill --pane=2
 
-# SAFETY: You cannot kill your own pane - this will give an error
+# Kill a window by index (local mode only)
+tmux-cli kill --window=WINDOW_INDEX
+# Example: tmux-cli kill --window=8
+# Note: Must use index (number), not name, since names aren't unique
+
+# SAFETY: You cannot kill your own pane/current window - this will give an error
 # to prevent accidentally terminating your session
 ```
 

@@ -532,7 +532,32 @@ class TmuxCLIController:
         
         if target == self.target_pane:
             self.target_pane = None
-    
+
+    def kill_window(self, window_id: Optional[str] = None):
+        """
+        Kill a window by index only (not by name for safety).
+
+        Args:
+            window_id: Window index (e.g., "8")
+        """
+        if not window_id:
+            raise ValueError("No window specified")
+
+        window_id = str(window_id)
+
+        # Safety: only allow killing by index, not name (names aren't unique)
+        if not window_id.isdigit():
+            raise ValueError("Window must be specified by index (number), not name. Use 'tmux-cli list_windows' to see indexes.")
+
+        session = self.get_current_session()
+        current_window_index, _ = self._run_tmux_command(['display-message', '-p', '#{window_index}'])
+
+        if window_id == current_window_index:
+            raise ValueError(f"Error: Cannot kill current window! Switch to another window first.")
+
+        target = f"{session}:{window_id}"
+        self._run_tmux_command(['kill-window', '-t', target])
+
     def resize_pane(self, direction: str, amount: int = 5, pane_id: Optional[str] = None):
         """
         Resize a pane.
@@ -799,22 +824,39 @@ class CLI:
             self.controller.send_escape(pane_id=target)
         print("Sent escape key")
     
-    def kill(self, pane: Optional[str] = None):
-        """Kill a pane/window."""
+    def kill(self, pane: Optional[str] = None, window: Optional[str] = None):
+        """Kill a pane or window.
+
+        Args:
+            pane: Pane identifier to kill (mutually exclusive with window)
+            window: Window index to kill (mutually exclusive with pane)
+        """
+        if pane and window:
+            raise ValueError("Cannot specify both pane and window - they are mutually exclusive")
+
         if self.mode == 'local':
-            # Local mode - kill pane
-            if pane:
-                resolved_pane = self.controller.resolve_pane_identifier(pane)
-                if resolved_pane:
-                    self.controller.select_pane(pane_id=resolved_pane)
-                else:
-                    print(f"Could not resolve pane identifier: {pane}")
-                    return
-            try:
-                self.controller.kill_pane()
-                print("Pane killed")
-            except ValueError as e:
-                print(str(e))
+            # Local mode - can kill panes or windows
+            if window:
+                # Kill window by index only
+                try:
+                    self.controller.kill_window(window_id=window)
+                    print(f"Window '{window}' killed")
+                except ValueError as e:
+                    print(str(e))
+            else:
+                # Kill pane (default behavior)
+                if pane:
+                    resolved_pane = self.controller.resolve_pane_identifier(pane)
+                    if resolved_pane:
+                        self.controller.select_pane(pane_id=resolved_pane)
+                    else:
+                        print(f"Could not resolve pane identifier: {pane}")
+                        return
+                try:
+                    self.controller.kill_pane()
+                    print("Pane killed")
+                except ValueError as e:
+                    print(str(e))
         else:
             # Remote mode - kill window
             try:
