@@ -110,6 +110,13 @@ tmux-cli wait_idle --pane=PANE_ID
 tmux-cli wait_idle --pane=2 --idle-time=3.0 --timeout=60
 ```
 
+### List windows
+```bash
+tmux-cli list_windows
+# Lists all windows in the current session
+# Works in both local mode (inside tmux) and remote mode (outside tmux)
+```
+
 ### Get help
 ```bash
 tmux-cli help
@@ -153,12 +160,6 @@ tmux-cli attach
 ```bash
 tmux-cli cleanup
 # Kills the entire managed session and all its windows
-```
-
-### List windows
-```bash
-tmux-cli list_windows
-# Shows all windows in the managed session
 ```
 
 ## Tips

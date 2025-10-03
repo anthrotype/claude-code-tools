@@ -250,7 +250,46 @@ class TmuxCLIController:
                     'formatted_id': self.format_pane_identifier(pane_id)
                 })
         return panes
-    
+
+    def list_windows(self) -> List[Dict[str, str]]:
+        """
+        List all windows in the current session.
+
+        Returns:
+            List of dicts with window info (index, name, active, pane_id)
+        """
+        session = self.get_current_session()
+        if not session:
+            return []
+
+        output, code = self._run_tmux_command([
+            'list-windows',
+            '-t', session,
+            '-F', '#{window_index}|#{window_name}|#{window_active}'
+        ])
+
+        if code != 0 or not output:
+            return []
+
+        windows = []
+        for line in output.split('\n'):
+            if not line:
+                continue
+            parts = line.split('|')
+            if len(parts) >= 3:
+                idx, name, active = parts[0], parts[1], parts[2]
+                # Get active pane id for each window
+                pane_out, _ = self._run_tmux_command([
+                    'display-message', '-p', '-t', f'{session}:{idx}', '#{pane_id}'
+                ])
+                windows.append({
+                    'index': idx,
+                    'name': name,
+                    'active': active == '1',
+                    'pane_id': pane_out if pane_out else ''
+                })
+        return windows
+
     def create_pane(self, vertical: bool = True, size: Optional[int] = None, 
                    start_command: Optional[str] = None) -> Optional[str]:
         """
@@ -780,17 +819,22 @@ class CLI:
         self.controller.cleanup_session()
     
     def list_windows(self):
-        """List all windows in the session (remote mode only)."""
-        if self.mode == 'local':
-            print("List_windows is only available in remote mode. Use list_panes instead.")
-            return
-        
+        """List all windows in the session."""
         windows = self.controller.list_windows()
         if not windows:
-            print(f"No windows in session '{self.controller.session_name}'")
+            if self.mode == 'local':
+                session = self.controller.get_current_session()
+                print(f"No windows in session '{session}'")
+            else:
+                print(f"No windows in session '{self.controller.session_name}'")
             return
-        
-        print(f"Windows in session '{self.controller.session_name}':")
+
+        if self.mode == 'local':
+            session = self.controller.get_current_session()
+            print(f"Windows in session '{session}':")
+        else:
+            print(f"Windows in session '{self.controller.session_name}':")
+
         for w in windows:
             active = " (active)" if w['active'] else ""
             print(f"  {w['index']}: {w['name']}{active} - pane {w['pane_id']}")
@@ -889,7 +933,6 @@ class CLI:
             print("REMOTE MODE SPECIFIC COMMANDS:")
             print("- tmux-cli attach: Attach to the managed session to view live")
             print("- tmux-cli cleanup: Kill the entire managed session")
-            print("- tmux-cli list_windows: List all windows in the session")
             print("\nNote: In remote mode, 'panes' are actually windows for better isolation.")
             print("="*60)
         else:
