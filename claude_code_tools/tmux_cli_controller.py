@@ -161,10 +161,11 @@ class TmuxCLIController:
     
     def resolve_pane_identifier(self, identifier: str) -> Optional[str]:
         """Convert various pane identifier formats to pane ID.
-        
+
         Supports:
         - Pane IDs: %123
         - session:window.pane: mysession:1.2
+        - window.pane: 6.2 (uses current session)
         - Just pane index: 2 (for current window)
         """
         if not identifier:
@@ -184,7 +185,13 @@ class TmuxCLIController:
                 if pane['index'] == identifier:
                     return pane['id']
             return None
-            
+
+        # If it's window.pane format (without session), prepend current session
+        if '.' in identifier and ':' not in identifier:
+            session = self.get_current_session()
+            if session:
+                identifier = f"{session}:{identifier}"
+
         # If it's session:window.pane format
         if ':' in identifier and '.' in identifier:
             try:
@@ -829,7 +836,9 @@ class CLI:
 
         Args:
             pane: Pane identifier to kill (mutually exclusive with window)
-            window: Window index to kill (mutually exclusive with pane)
+            window: Window identifier to kill (mutually exclusive with pane).
+                    In local mode: must be an index (number).
+                    In remote mode: can be any window identifier string.
         """
         if pane and window:
             raise ValueError("Cannot specify both pane and window - they are mutually exclusive")

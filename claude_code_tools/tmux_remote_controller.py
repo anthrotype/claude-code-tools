@@ -60,6 +60,7 @@ class RemoteTmuxController:
         Accepts:
         - None -> use last target window if set else active window in session
         - digits (e.g., "1") -> session:index
+        - window.pane (e.g., "6.2") -> session:window.pane
         - full tmux target (e.g., "name:1" or "name:1.0" or "%12") -> pass-through
         """
         self._ensure_session()
@@ -75,6 +76,9 @@ class RemoteTmuxController:
             return f"{self.session_name}:0"
         # If user supplied a simple index
         if isinstance(pane, str) and pane.isdigit():
+            return f"{self.session_name}:{pane}"
+        # If it's window.pane format (without session), prepend managed session
+        if isinstance(pane, str) and '.' in pane and ':' not in pane:
             return f"{self.session_name}:{pane}"
         # Otherwise assume user provided a pane/window target or pane id
         return pane

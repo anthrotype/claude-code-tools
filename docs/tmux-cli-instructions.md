@@ -13,8 +13,9 @@ Automatically detects whether you're inside or outside tmux and uses the appropr
 
 ## Pane Identification
 
-Panes can be specified in two simple ways:
+Panes can be specified in multiple ways:
 - Just the pane number (e.g., `2`) - refers to pane 2 in the current window
+- Window and pane: `window.pane` (e.g., `6.2`) - uses current session
 - Full format: `session:window.pane` (e.g., `myapp:1.2`) - for any pane in any session
 
 ## ⚠️ IMPORTANT: Always Launch a Shell First!
@@ -92,10 +93,11 @@ tmux-cli status
 tmux-cli kill --pane=PANE_ID
 # Example: tmux-cli kill --pane=2
 
-# Kill a window by index (local mode only)
-tmux-cli kill --window=WINDOW_INDEX
+# Kill a window
+tmux-cli kill --window=WINDOW_IDENTIFIER
 # Example: tmux-cli kill --window=8
-# Note: Must use index (number), not name, since names aren't unique
+# Note: In local mode, must use index (number) only for safety.
+#       In remote mode, can use any window identifier string.
 
 # SAFETY: You cannot kill your own pane/current window - this will give an error
 # to prevent accidentally terminating your session
