@@ -351,7 +351,7 @@ class TmuxCLIController:
             cmd.append('-v')
         
         if size:
-            cmd.extend(['-p', str(size)])
+            cmd.extend(['-l', f'{size}%'])
         
         cmd.extend(['-P', '-F', '#{pane_id}'])
         
