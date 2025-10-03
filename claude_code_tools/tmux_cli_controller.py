@@ -290,6 +290,35 @@ class TmuxCLIController:
                 })
         return windows
 
+    def create_window(self, name: Optional[str] = None, start_command: Optional[str] = None) -> Optional[str]:
+        """
+        Create a new window in the current session.
+
+        Args:
+            name: Name for the new window
+            start_command: Command to run in the new window
+
+        Returns:
+            Window identifier (session:window.pane format)
+        """
+        session = self.get_current_session()
+        if not session:
+            return None
+
+        cmd = ['new-window', '-t', session, '-P', '-F', '#{pane_id}']
+
+        if name:
+            cmd.extend(['-n', name])
+
+        if start_command:
+            cmd.append(start_command)
+
+        output, code = self._run_tmux_command(cmd)
+
+        if code == 0:
+            return self.format_pane_identifier(output)
+        return None
+
     def create_pane(self, vertical: bool = True, size: Optional[int] = None, 
                    start_command: Optional[str] = None) -> Optional[str]:
         """
@@ -657,23 +686,32 @@ class CLI:
         panes = self.controller.list_panes()
         print(json.dumps(panes, indent=2))
     
-    def launch(self, command: str, vertical: bool = True, size: int = 50, name: Optional[str] = None):
+    def launch(self, command: str, vertical: bool = True, size: int = 50, name: Optional[str] = None, window: bool = False):
         """Launch a command in a new pane/window.
-        
+
         Args:
             command: Command to launch
-            vertical: Split direction (only used in local mode)
-            size: Pane size percentage (only used in local mode)
-            name: Window name (only used in remote mode)
+            vertical: Split direction (only used in local mode with panes)
+            size: Pane size percentage (only used in local mode with panes)
+            name: Window name
+            window: If True, create a new window instead of a pane (local mode only)
         """
         if self.mode == 'local':
-            pane_id = self.controller.launch_cli(command, vertical=vertical, size=size)
-            print(f"Launched '{command}' in pane {pane_id}")
+            if window:
+                # Create a new window
+                window_id = self.controller.create_window(name=name, start_command=command)
+                print(f"Launched '{command}' in window {window_id}")
+                return window_id
+            else:
+                # Create a new pane (default behavior)
+                pane_id = self.controller.launch_cli(command, vertical=vertical, size=size)
+                print(f"Launched '{command}' in pane {pane_id}")
+                return pane_id
         else:
             # Remote mode
             pane_id = self.controller.launch_cli(command, name=name)
             print(f"Launched '{command}' in window: {pane_id}")
-        return pane_id
+            return pane_id
     
     def send(self, text: str, pane: Optional[str] = None, enter: bool = True,
              delay_enter: Union[bool, float] = True):

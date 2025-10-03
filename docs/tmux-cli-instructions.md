@@ -34,6 +34,10 @@ If you launch a command directly and it errors, the pane closes immediately and 
 tmux-cli launch "command"
 # Example: tmux-cli launch "python3"
 # Returns: pane identifier (e.g., session:window.pane format like myapp:1.2)
+
+# Launch in a new window instead of a pane (local mode only):
+tmux-cli launch "command" --window=True --name="window-name"
+# Example: tmux-cli launch "bash" --window=True --name="my-window"
 ```
 
 ### Send input to a pane
