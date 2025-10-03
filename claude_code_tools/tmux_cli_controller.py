@@ -290,13 +290,14 @@ class TmuxCLIController:
                 })
         return windows
 
-    def create_window(self, name: Optional[str] = None, start_command: Optional[str] = None) -> Optional[str]:
+    def create_window(self, name: Optional[str] = None, start_command: Optional[str] = None, detached: bool = False) -> Optional[str]:
         """
         Create a new window in the current session.
 
         Args:
             name: Name for the new window
             start_command: Command to run in the new window
+            detached: If True, don't switch to the new window (create in background)
 
         Returns:
             Window identifier (session:window.pane format)
@@ -306,6 +307,9 @@ class TmuxCLIController:
             return None
 
         cmd = ['new-window', '-t', session, '-P', '-F', '#{pane_id}']
+
+        if detached:
+            cmd.append('-d')
 
         if name:
             cmd.extend(['-n', name])
@@ -686,7 +690,7 @@ class CLI:
         panes = self.controller.list_panes()
         print(json.dumps(panes, indent=2))
     
-    def launch(self, command: str, vertical: bool = True, size: int = 50, name: Optional[str] = None, window: bool = False):
+    def launch(self, command: str, vertical: bool = True, size: int = 50, name: Optional[str] = None, window: bool = False, detached: bool = False):
         """Launch a command in a new pane/window.
 
         Args:
@@ -695,12 +699,14 @@ class CLI:
             size: Pane size percentage (only used in local mode with panes)
             name: Window name
             window: If True, create a new window instead of a pane (local mode only)
+            detached: If True, don't switch to the new window (only with window=True)
         """
         if self.mode == 'local':
             if window:
                 # Create a new window
-                window_id = self.controller.create_window(name=name, start_command=command)
-                print(f"Launched '{command}' in window {window_id}")
+                window_id = self.controller.create_window(name=name, start_command=command, detached=detached)
+                status = "background " if detached else ""
+                print(f"Launched '{command}' in {status}window {window_id}")
                 return window_id
             else:
                 # Create a new pane (default behavior)

@@ -38,6 +38,10 @@ tmux-cli launch "command"
 # Launch in a new window instead of a pane (local mode only):
 tmux-cli launch "command" --window=True --name="window-name"
 # Example: tmux-cli launch "bash" --window=True --name="my-window"
+
+# Launch in a new window in the background (don't switch to it):
+tmux-cli launch "command" --window=True --detached=True --name="background-task"
+# Example: tmux-cli launch "npm install" --window=True --detached=True --name="npm-install"
 ```
 
 ### Send input to a pane
